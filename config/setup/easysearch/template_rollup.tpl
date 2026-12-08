@@ -379,6 +379,113 @@ PUT _template/rollup_policy_template
   }
 }
 
+# daily rollups for index and shard stats, kept for 90 days
+DELETE /_rollup/jobs/rollup_daily_index_stats
+PUT /_rollup/jobs/rollup_daily_index_stats
+{
+  "rollup": {
+    "source_index": "$[[SETUP_INDEX_PREFIX]]metrics",
+    "target_index": "rollup_daily_index_stats_{{ctx.source_index}}",
+    "timestamp": "timestamp",
+    "continuous": true,
+    "page_size": 600,
+    "cron": "0 * * * *",
+    "timezone": "UTC",
+    "stats": [
+          {
+            "max": {}
+          }
+        ],
+    "interval": "1d",
+    "identity": [
+      "metadata.labels.cluster_id",
+      "metadata.labels.cluster_uuid",
+      "metadata.labels.index_id",
+      "metadata.labels.index_name",
+      "metadata.category"
+    ],
+    "attributes": [
+      "metadata.*"
+    ],
+    "metrics": [
+      "payload.elasticsearch.index_stats.*"
+    ],
+    "filter": {
+      "metadata.name": "index_stats"
+    },
+    "field_abbr": true
+  }
+}
+
+DELETE /_rollup/jobs/rollup_daily_shard_stats
+PUT /_rollup/jobs/rollup_daily_shard_stats
+{
+  "rollup": {
+    "source_index": "$[[SETUP_INDEX_PREFIX]]metrics",
+    "target_index": "rollup_daily_shard_stats_{{ctx.source_index}}",
+    "timestamp": "timestamp",
+    "continuous": true,
+    "page_size": 600,
+    "cron": "0 * * * *",
+    "timezone": "UTC",
+    "stats": [
+          {
+            "max": {}
+          }
+        ],
+    "interval": "1d",
+    "identity": [
+      "metadata.labels.cluster_id",
+      "metadata.labels.cluster_uuid",
+      "metadata.labels.index_id",
+      "metadata.labels.index_name",
+      "metadata.category",
+      "metadata.labels.shard_id"
+    ],
+    "attributes": [
+      "metadata.*"
+    ],
+    "metrics": [
+      "payload.elasticsearch.shard_stats.*"
+    ],
+    "filter": {
+      "metadata.name": "shard_stats",
+      "payload.elasticsearch.shard_stats.routing.primary": true
+    },
+    "field_abbr": true
+  }
+}
+
+DELETE _ilm/policy/ilm_$[[SETUP_INDEX_PREFIX]]rollup-daily-90days-retention
+PUT _ilm/policy/ilm_$[[SETUP_INDEX_PREFIX]]rollup-daily-90days-retention
+{
+  "policy": {
+    "phases": {
+      "hot": {
+        "min_age": "0ms"
+      },
+      "delete": {
+        "min_age": "90d",
+        "actions": {
+          "delete": {
+            "timestamp_field": "timestamp.date_histogram",
+            "min_data_age": "90d"
+          }
+        }
+      }
+    }
+  }
+}
+
+PUT _template/rollup_daily_policy_template
+{
+  "order": 2,
+  "index_patterns": ["rollup_daily_*"],
+  "settings": {
+    "index.lifecycle.name": "ilm_$[[SETUP_INDEX_PREFIX]]rollup-daily-90days-retention"
+  }
+}
+
 
 # start all rollup jobs
 POST /_rollup/jobs/rollup*/_start

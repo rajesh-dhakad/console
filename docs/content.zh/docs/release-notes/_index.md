@@ -11,6 +11,7 @@ title: "版本历史"
 ### ❌ Breaking changes  
 ### 🚀 Features  
 - feat: 支持配置 rollup 索引的保留时长（`metrics.rollup.retention`，默认 `30d`）。取值为天或小时，如 `30d`、`48h`，在初始化 rollup 模板时读取，修改后需重新执行模板初始化。
+- feat: 新增索引与分片指标的按天 rollup（`rollup_daily_index_stats`、`rollup_daily_shard_stats`，间隔 `1d`，取 max），保留 90 天，在初始化 rollup 模板时创建。
 ### 🐛 Bug fix  
 ### ✈️ Improvements  
 - chore: 为 Console 构建与 PR 检查增加原生 Go Modules 支持
